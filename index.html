@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MGNREGA Dashboard</title>
+    <!-- 1. Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 2. Load Lucide Icons (Fixed URL and removed defer) -->
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <!-- 3. Set custom Inter font -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                },
+            },
+        };
+    </script>
+    <style>
+        /* Basic accessibility and icon setup */
+        body {
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        /* Style for lucide icons */
+        [data-lucide] {
+            width: 24px;
+            height: 24px;
+            stroke-width: 2.5px;
+        }
+        .icon-lg {
+            width: 48px;
+            height: 48px;
+            stroke-width: 2px;
+        }
+        .icon-xl {
+            width: 64px;
+            height: 64px;
+            stroke-width: 1.5px;
+        }
+        /* Loading spinner */
+        .loader {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #3498db;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 font-sans text-gray-900">
+
+    <div class="container mx-auto max-w-lg p-4 min-h-screen bg-white shadow-lg">
+        
+        <!-- Header -->
+        <header class="flex items-center justify-between pb-4 border-b-2 border-gray-200">
+            <div>
+                <h1 class="text-2xl font-bold text-blue-800">Our Voice, Our Rights</h1>
+                <p class="text-sm text-gray-600">MGNREGA Program Report</p>
+            </div>
+            <i data-lucide="bar-chart-3" class="icon-lg text-blue-600"></i>
+        </header>
+
+        <!-- Main Content -->
+        <main class="py-6">
+
+            <!-- Bonus: Location Detector -->
+            <div id="location-section" class="mb-6 p-4 bg-yellow-100 border border-yellow-300 rounded-lg text-center">
+                <button id="detect-location-btn" class="w-full bg-yellow-500 text-white font-bold py-3 px-4 rounded-lg flex items-center justify-center gap-2 hover:bg-yellow-600 transition-colors">
+                    <i data-lucide="map-pin"></i>
+                    <span>Find My District</span>
+                </button>
+                <div id="location-status" class="mt-3 text-sm text-yellow-800 font-medium" style="display: none;"></div>
+            </div>
+
+            <!-- District Selector -->
+            <div class="mb-6">
+                <label for="district-select" class="block text-lg font-medium text-gray-800 mb-2">
+                    Or, choose your district:
+                </label>
+                <select id="district-select" class="w-full p-4 text-lg border-2 border-gray-300 rounded-lg bg-gray-50 focus:border-blue-500 focus:ring-blue-500">
+                    <option value="">Select your district</option>
+                    <!-- Options will be populated by JavaScript -->
+                </select>
+            </div>
+
+            <!-- Data Display Area -->
+            <div id="data-display-area" class="space-y-4">
+                <!-- Loading Spinner -->
+                <div id="loader" class="flex justify-center py-8" style="display: none;">
+                    <div class="loader"></div>
+                </div>
+
+                <!-- Initial Message -->
+                <div id="initial-message" class="text-center text-gray-600 p-6 bg-gray-50 rounded-lg">
+                    <i data-lucide="info" class="icon-lg text-gray-500 mx-auto mb-3"></i>
+                    <p class="font-medium">Please select a district to see the report.</p>
+                </div>
+
+                <!-- Data cards will be injected here -->
+                <div id="district-name" class="text-3xl font-bold text-center text-gray-900"></div>
+                <div id="report-cards" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <!-- Example Card Structure (hidden by default) -->
+                    <!-- 
+                    <div class="bg-blue-50 p-5 rounded-lg shadow">
+                        <div class="flex items-center gap-4">
+                            <i data-lucide="users" class="icon-lg text-blue-600"></i>
+                            <div>
+                                <div class="text-3xl font-bold text-blue-900">10,500</div>
+                                <div class="text-sm font-medium text-blue-700">Families Worked</div>
+                            </div>
+                        </div>
+                    </div> 
+                    -->
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- JavaScript Section -->
+    <script>
+        // --- 1. MOCK DATABASE ---
+        // As per the challenge, you should build your own database.
+        // This is a MOCKUP of the data for "Andhra Pradesh" (the one state).
+        // You will need to replace this by fetching from your own API/database.
+        const mockDatabase = {
+            "districts": [
+                {
+                    "id": "anantapur",
+                    "name": "Anantapur",
+                    "data": {
+                        "totalFamiliesWorked": "1,85,200",
+                        "totalDaysWork": "78.5 Lakh",
+                        "totalSpending": "₹210 Cr",
+                        "avgDaysPerFamily": "42.4",
+                        "workCompleted": "25,100",
+                        "workInProgress": "8,200"
+                    }
+                },
+                {
+                    "id": "chittoor",
+                    "name": "Chittoor",
+                    "data": {
+                        "totalFamiliesWorked": "1,52,600",
+                        "totalDaysWork": "65.2 Lakh",
+                        "totalSpending": "₹180 Cr",
+                        "avgDaysPerFamily": "42.7",
+                        "workCompleted": "22,300",
+                        "workInProgress": "6,100"
+                    }
+                },
+                {
+                    "id": "guntur",
+                    "name": "Guntur",
+                    "data": {
+                        "totalFamiliesWorked": "2,10,100",
+                        "totalDaysWork": "90.1 Lakh",
+                        "totalSpending": "₹245 Cr",
+                        "avgDaysPerFamily": "42.9",
+                        "workCompleted": "28,900",
+                        "workInProgress": "9,500"
+                    }
+                }
+            ]
+        };
+
+        // --- 2. DOM ELEMENTS ---
+        const districtSelect = document.getElementById('district-select');
+        const dataDisplayArea = document.getElementById('data-display-area');
+        const initialMessage = document.getElementById('initial-message');
+        const reportCardsContainer = document.getElementById('report-cards');
+        const districtNameDisplay = document.getElementById('district-name');
+        const loader = document.getElementById('loader');
+        const detectLocationBtn = document.getElementById('detect-location-btn');
+        const locationStatus = document.getElementById('location-status');
+
+        // --- 3. CORE FUNCTIONS ---
+
+        /**
+         * Populates the district selector dropdown.
+         */
+        function populateDistrictSelector() {
+            mockDatabase.districts.forEach(district => {
+                const option = document.createElement('option');
+                option.value = district.id;
+                option.textContent = district.name;
+                districtSelect.appendChild(option);
+            });
+        }
+
+        /**
+         * Fetches data for a given district ID.
+         * TODO: Replace this with your actual database fetch.
+         */
+        async function fetchDistrictData(districtId) {
+            // Show loader and hide old data
+            loader.style.display = 'flex';
+            reportCardsContainer.innerHTML = '';
+            districtNameDisplay.textContent = '';
+            initialMessage.style.display = 'none';
+
+            // Simulate a network delay (like fetching from your database)
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            // Find the district in our mock database
+            const district = mockDatabase.districts.find(d => d.id === districtId);
+
+            // Hide loader
+            loader.style.display = 'none';
+
+            if (district) {
+                renderDistrictData(district);
+            } else {
+                initialMessage.style.display = 'block';
+                initialMessage.textContent = 'Could not find data for this district.';
+            }
+        }
+
+        /**
+         * Renders the fetched data into simple cards.
+         * This UI is designed for clarity and low-literacy.
+         */
+        function renderDistrictData(district) {
+            districtNameDisplay.textContent = district.name;
+            reportCardsContainer.innerHTML = ''; // Clear previous cards
+
+            const data = district.data;
+
+            // Card data: [IconName, Value, Label, ColorTheme]
+            const cardData = [
+                ['users', data.totalFamiliesWorked, 'Families Worked', 'blue'],
+                ['briefcase', data.totalDaysWork, 'Total Days of Work', 'green'],
+                ['banknote', data.totalSpending, 'Total Money Spent', 'indigo'],
+                ['gauge', data.avgDaysPerFamily, 'Avg. Days per Family', 'purple'],
+                ['check-circle', data.workCompleted, 'Works Completed', 'emerald'],
+                ['clock', data.workInProgress, 'Works in Progress', 'orange']
+            ];
+
+            cardData.forEach(([icon, value, label, color]) => {
+                const card = createDataCard(icon, value, label, color);
+                reportCardsContainer.appendChild(card);
+            });
+            
+            // Re-initialize icons after adding them to the DOM
+            lucide.createIcons();
+        }
+
+        /**
+         * Helper function to create a single data card element.
+         */
+        function createDataCard(icon, value, label, color) {
+            const card = document.createElement('div');
+            card.className = `bg-${color}-50 p-4 sm:p-5 rounded-lg shadow border border-${color}-200`;
+            card.innerHTML = `
+                <div class="flex items-center gap-3 sm:gap-4">
+                    <i data-lucide="${icon}" class="icon-lg text-${color}-600 flex-shrink-0"></i>
+                    <div>
+                        <div class="text-2xl sm:text-3xl font-bold text-${color}-900">${value}</div>
+                        <div class="text-sm font-medium text-${color}-700">${label}</div>
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        /**
+         * BONUS: Tries to get the user's location.
+         */
+        function detectLocation() {
+            if ('geolocation' in navigator) {
+                locationStatus.textContent = 'Finding your location...';
+                locationStatus.style.display = 'block';
+                detectLocationBtn.disabled = true;
+
+                navigator.geolocation.getCurrentPosition(
+                    (position) => {
+                        // Success
+                        const { latitude, longitude } = position.coords;
+                        locationStatus.textContent = `Found coordinates: ${latitude.toFixed(2)}, ${longitude.toFixed(2)}`;
+                        
+                        // --- TODO: Implement Reverse Geocoding ---
+                        // To finish the bonus, you need to send these coordinates
+                        // to a reverse geocoding API to get the district name.
+                        //
+                        // Example: `https://api.example.com/geocode?lat=${latitude}&lon=${longitude}`
+                        //
+                        // After getting the district name from that API:
+                        // 1. Find the matching district ID in your database.
+                        // 2. Set the dropdown: `districtSelect.value = matchedDistrictId;`
+                        // 3. Fetch data: `fetchDistrictData(matchedDistrictId);`
+
+                        // For this prototype, we'll just simulate finding "Chittoor"
+                        setTimeout(() => {
+                             locationStatus.textContent = 'Location found! Loading Chittoor...';
+                             districtSelect.value = 'chittoor';
+                             fetchDistrictData('chittoor');
+                             detectLocationBtn.disabled = false;
+                        }, 1500);
+                    },
+                    (error) => {
+                        // Error
+                        locationStatus.textContent = 'Could not get location. Please select manually.';
+                        detectLocationBtn.disabled = false;
+                    },
+                    { enableHighAccuracy: false, timeout: 10000, maximumAge: 0 }
+                );
+            } else {
+                locationStatus.textContent = 'Location is not supported by your browser.';
+                locationStatus.style.display = 'block';
+            }
+        }
+
+
+        // --- 4. EVENT LISTENERS ---
+
+        // When the page loads, populate the dropdown
+        document.addEventListener('DOMContentLoaded', () => {
+            populateDistrictSelector();
+            // Initialize any icons present on load
+            lucide.createIcons();
+        });
+
+        // When the user changes the district
+        districtSelect.addEventListener('change', (e) => {
+            const selectedDistrictId = e.target.value;
+            if (selectedDistrictId) {
+                fetchDistrictData(selectedDistrictId);
+            } else {
+                // Reset to initial state if they select "Select..."
+                reportCardsContainer.innerHTML = '';
+                districtNameDisplay.textContent = '';
+                initialMessage.style.display = 'block';
+            }
+        });
+
+        // When the user clicks the "Detect Location" button
+        detectLocationBtn.addEventListener('click', detectLocation);
+
+    </script>
+</body>
+</html>
+
